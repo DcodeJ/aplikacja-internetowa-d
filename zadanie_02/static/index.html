@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rejestr zgłoszeń serwisowych</title>
+    <title>Katalog podręczników z ocenami</title>
     <link rel="stylesheet" href="/style.css">
     <script type="module" src="/app.js"></script>
 </head>
@@ -12,7 +12,7 @@
     <header class="topbar">
         <a class="brand" href="/" aria-label="Strona główna">
             <span id="mark">D</span>
-            <span id="brand-name">Rejestr</span>
+            <span id="brand-name">Podręczniki</span>
         </a>
         <nav aria-label="Konto">
             <span id="account"></span>
@@ -26,7 +26,7 @@
                 <p class="eyebrow">APLIKACJE INTERNETOWE - WERSJA D</p>
                 <h1 id="title">Ładowanie...</h1>
                 <p class="lead">
-                    Wszystkie wpisy i podsumowania w jednym miejscu.
+                    Przeglądaj wspólny katalog podręczników i oceniaj ich przydatność.
                     Zaloguj się, aby rozpocząć pracę.
                 </p>
                 <p class="subtle">Dane zapisują się w lokalnej bazie aplikacji.</p>
@@ -64,18 +64,18 @@
                     <p class="eyebrow" id="task-number"></p>
                     <h1 id="page-title"></h1>
                     <p class="subtle">
-                        Przeglądaj wpisy, dodawaj nowe i sprawdzaj podsumowanie.
+                        Przeglądaj podręczniki, dodawaj nowe i wystawiaj oceny.
                     </p>
                 </div>
-                <button id="add">+ Dodaj wpis</button>
+                <button id="add">+ Dodaj podręcznik</button>
             </div>
         <section class="summary-block" aria-labelledby="summary-heading">
-            <h2 id="summary-heading">Podsumowanie</h2>
+            <h2 id="summary-heading">Ranking</h2>
             <div id="summary" class="summary-grid"></div>
         </section>
         <section class="card records">
             <div class="table-toolbar">
-                <h2>Rejestr <span id="row-count" class="count">0</span></h2>
+                <h2>Podręczniki <span id="row-count" class="count">0</span></h2>
                 <form id="filters" novalidate></form>
                 <div id="toggle-wrap" hidden>
                     <label for="local-toggle">
@@ -88,13 +88,13 @@
             <p id="list-error" class="error" role="alert"></p>
             <div class="table-scroll">
                 <table>
-                    <caption class="sr-only">Lista wpisów</caption>
+                    <caption class="sr-only">Lista podręczników</caption>
                     <thead><tr id="head"></tr></thead>
                     <tbody id="rows"></tbody>
                 </table>
             </div>
             <p id="empty" class="empty">
-                Brak wpisów. Dodaj pierwszy wpis, aby rozpocząć.
+                Brak podręczników. Dodaj pierwszy podręcznik, aby rozpocząć.
             </p>
             </section>
         </section>
