@@ -6,12 +6,12 @@ $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) {
     py -3.12 -m venv .venv
     if ($LASTEXITCODE -ne 0) {
-        throw 'Nie udało się utworzyć środowiska Python 3.12.'
+        throw 'Could not create Python 3.12 environment.'
     }
 
     & $python -m pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) {
-        throw 'Nie udało się zainstalować pakietów.'
+        throw 'Could not install required packages.'
     }
 }
 
