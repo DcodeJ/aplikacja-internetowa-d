@@ -10,7 +10,7 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let textbooks = [];
 
 const names = {
     new: "Nowe",
@@ -64,8 +64,8 @@ function clearErrors(form) {
 
 function showErrors(form, error) {
     const details = Array.isArray(error.details)
-    ? error.details
-    : [{loc: ["form"], msg: error.message}];
+        ? error.details
+        : [{ loc: ["form"], msg: error.message }];
 
     for (const item of details) {
         const field = item.loc?.at(-1);
@@ -73,7 +73,7 @@ function showErrors(form, error) {
             .find((node) => node.dataset.error === field)
             ?? form.querySelector('[data-error="form"]');
 
-            if (target) target.textContent = item.msg;
+        if (target) target.textContent = item.msg;
     }
 }
 
@@ -170,7 +170,7 @@ function makeField(field, prefix) {
 
     let input;
     if (field.type === "textarea") {
-        input = element("textarea");        
+        input = element("textarea");
     } else if (field.type === "select") {
         input = element("select");
     } else {
@@ -188,6 +188,18 @@ function makeField(field, prefix) {
 
     if (field.maxlength !== undefined) {
         input.setAttribute("maxlength", field.maxlength);
+    }
+
+    if (field.min !== undefined) {
+        input.min = String(field.min);
+    }
+
+    if (field.max !== undefined) {
+        input.max = String(meta[field.max] ?? field.max);
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
     }
 
     if (field.type === "select") {
@@ -215,7 +227,7 @@ function makeField(field, prefix) {
 
 function openEditor() {
     const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+    byId("editor-title").textContent = "Dodaj podręcznik";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
@@ -234,12 +246,13 @@ byId("editor-form").addEventListener("submit", async (event) => {
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
-    
+
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        data.year = Number(data.year);
+        await api("textbooks", "POST", data);
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
+        byId("notice").textContent = "Podręcznik został dodany.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,77 +261,106 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(textbooks.length);
+    byId("empty").hidden = textbooks.length > 0;
 
-    for (const ticket of tickets) {
+    for (const book of textbooks) {
         const row = element("tr");
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            let value = book[key];
 
-            if (key === "status" || key === "priority") {
-                cell.append(element("span", label(value), "badge"));
-            } else {
-                cell.textContent = String(value);
+            if (key === "average" && value !== null) {
+                value = Number(value).toFixed(2);
             }
 
+            cell.textContent =
+                value === null || value === undefined ? "—" : String(value);
             row.append(cell);
         }
+        const ratingCell = element("td");
+        const ratingLabel = element("label", "Twoja ocena");
+        ratingLabel.className = "sr-only";
+        ratingLabel.htmlFor = `rating-${book.id}`;
 
-        const actions = element("td");
+        const ratingSelect = element("select");
+        ratingSelect.id = ratingLabel.htmlFor;
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
-            button.type = "button";
-
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-                byId("list-error").textContent = "";
-
-                try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
-                    await refresh();
-                } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
-                    byId("list-error").textContent = messages || error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
-
-            actions.append(button);
+        for (const score of ["", "1", "2", "3", "4", "5"]) {
+            const option = element("option", score === "" ? "—" : score);
+            option.value = score;
+            ratingSelect.append(option);
         }
 
-        row.append(actions);
+        ratingSelect.value = book.my_rating === null
+            ? ""
+            : String(book.my_rating);
+
+        const ratingError = element("p", "", "error");
+        ratingError.setAttribute("role", "alert");
+
+        ratingSelect.addEventListener("change", async () => {
+            ratingSelect.disabled = true;
+            ratingError.textContent = "";
+
+            try {
+                const path = `textbooks/${book.id}/rating`;
+
+                if (ratingSelect.value === "") {
+                    await api(path, "DELETE");
+                    byId("notice").textContent = "Ocena została usunięta.";
+                } else {
+
+                    await api(path, "PUT", {
+                        rating: Number(ratingSelect.value),
+                    });
+                    byId("notice").textContent = "Ocena została zapisana.";
+                }
+
+                await refresh();
+            } catch (error) {
+                const messages = error.details
+                    ?.map((item) => item.msg)
+                    .join(" ");
+                ratingError.textContent = messages || error.message;
+                ratingSelect.value = book.my_rating === null
+                    ? ""
+                    : String(book.my_rating);
+            } finally {
+                ratingSelect.disabled = false;
+            }
+        });
+
+        ratingCell.append(ratingLabel, ratingSelect, ratingError);
+        row.append(ratingCell);
+
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+function renderSummary(ranking) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    for (const [index, book] of ranking.entries()) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
-            element("strong", String(count))
+            element("p", `${index + 1}. ${book.title}`),
+            element("strong", Number(book.average).toFixed(2)),
+            element("small", `Liczba ocen: ${book.rating_count}`)
         );
         cards.push(card);
+    }
+
+    if (cards.length === 0) {
+        byId("summary").replaceChildren(
+            element("p", "Ranking pojawi się po co najmniej dwóch ocenach.")
+        );
+        return;
     }
 
     byId("summary").replaceChildren(...cards);
@@ -333,17 +375,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `textbooks?${query}` : "textbooks";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, ranking] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("ranking"),
         ]);
 
-        tickets = list;
+        textbooks = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(ranking);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
@@ -377,7 +419,7 @@ async function start() {
             byId("head").append(cell);
         }
 
-        const actionHeading = element("th", "Akcja");
+        const actionHeading = element("th", "Twoja ocena");
         actionHeading.scope = "col";
         byId("head").append(actionHeading);
 
