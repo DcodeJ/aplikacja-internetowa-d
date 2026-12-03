@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rejestr zgłoszeń serwisowych</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="Strona główna">
+            <span id="mark">D</span>
+            <span id="brand-name">Rejestr</span>
+        </a>
+        <nav aria-label="Konto">
+            <span id="account"></span>
+            <button id="logout" class="quiet" hidden>Wyloguj</button>
+        </nav>
+    </header>
+
+    <main>
+        <section id="auth" class="auth-layout">
+            <div class="intro">
+                <p class="eyebrow">APLIKACJE INTERNETOWE - WERSJA D</p>
+                <h1 id="title">Ładowanie...</h1>
+                <p class="lead">
+                    Wszystkie wpisy i podsumowania w jednym miejscu.
+                    Zaloguj się, aby rozpocząć pracę.
+                </p>
+                <p class="subtle">Dane zapisują się w lokalnej bazie aplikacji.</p>
+            </div>
+
+            <section class="card account-card">
+                <h2 id="auth-heading">Zaloguj się</h2>
+                <form id="auth-form" novalidate>
+                    <div class="field">
+                        <label for="email">E-mail</label>
+                        <input id="email" name="email" type="email" required
+                            minlength="3" maxlength="254"
+                            autocomplete="email" aria-describedby="email-error">
+                        <p id="email-error" class="error" data-error="email"></p>
+                    </div>
+                    
+                    <div class="field">
+                        <label for="password">Hasło</label>
+                        <input id="password" name="password" type="password" required
+                            minlength="8" maxlength="128"
+                            autocomplete="current-password"
+                            aria-describedby="password-error">
+                        <small>Od 8 do 128 znaków.</small>
+                        <p id="password-error" class="error" data-error="password"></p>
+                    </div>
+                    <p class ="error" data-error="form" role="alert"></p>
+                    <button type="submit" id="auth-submit">Zaloguj</button>
+                </form>
+                <button id="auth-switch" class="link">Nie masz konta? Zarejestruj się</button>
+            </section>
+        </section>
+        <section id="workspace" hidden>
+            <div class ="page-heading">
+                <div>
+                    <p class="eyebrow" id="task-number"></p>
+                    <h1 id="page-title"></h1>
+                    <p class="subtle">
+                        Przeglądaj wpisy, dodawaj nowe i sprawdzaj podsumowanie.
+                    </p>
+                </div>
+                <button id="add">+ Dodaj wpis</button>
+            </div>
+        <section class="summary-block" aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Podsumowanie</h2>
+            <div id="summary" class="summary-grid"></div>
+        </section>
+        <section class="card records">
+            <div class="table-toolbar">
+                <h2>Rejestr <span id="row-count" class="count">0</span></h2>
+                <form id="filters" novalidate></form>
+                <div id="toggle-wrap" hidden>
+                    <label for="local-toggle">
+                        <input type="checkbox" id="local-toggle">
+                        <span id="toggle-label"></span>
+                    </label>
+                </div>
+            </div>
+
+            <p id="list-error" class="error" role="alert"></p>
+            <div class="table-scroll">
+                <table>
+                    <caption class="sr-only">Lista wpisów</caption>
+                    <thead><tr id="head"></tr></thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <p id="empty" class="empty">
+                Brak wpisów. Dodaj pierwszy wpis, aby rozpocząć.
+            </p>
+            </section>
+        </section>
+
+        <p id="notice" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer>Wpisy są zapisywane po zatwierdzeniu formularza.</footer>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+        <div class="dialog-header">
+            <h2 id="editor-title">Dodaj wpis</h2>
+            <button class="quiet" id="close-editor" aria-label="Zamknij">x</button>
+        </div>
+        <form id="editor-form" novalidate>
+            <div id="editor-fields" class="form-grid"></div>
+            <p class="error" data-error="form" role="alert"></p>
+            <div class="dialog-footer">
+                <button type="button" id="cancel-editor" class="quiet">Anuluj</button>
+                <button type="submit">Zapisz</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
