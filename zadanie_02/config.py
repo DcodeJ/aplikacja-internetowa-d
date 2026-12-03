@@ -7,14 +7,7 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
-
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Katalog podręczników z ocenami"
 
 UI = {
     "fields": [
@@ -22,42 +15,41 @@ UI = {
             "name": "title",
             "label": "Tytuł",
             "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "maxlength": 200,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "name": "author",
+            "label": "Autor",
+            "type": "text",
+            "maxlength": 120,
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
-            "type": "select",
-            "options": ["low", "medium", "high"],
+            "name": "year",
+            "label": "Rok wydania",
+            "type": "number",
+            "min": 1950,
+            "max": "year",
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
         ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["author", "Autor"],
+        ["year", "Rok"],
+        ["average", "Średnia"],
+        ["rating_count", "Liczba ocen"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
-            "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "name": "q",
+            "label": "Szukaj tytułu",
+            "type": "text",
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": "Katalog podręczników z ocenami",
+    "number": 2,
+    "domain": "textbooks",
+    "summary": "ranking",
+    "mode": "ratings",
 }

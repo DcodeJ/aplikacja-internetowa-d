@@ -5,13 +5,19 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
-CREATE TABLE IF NOT EXISTS tickets (
+CREATE TABLE IF NOT EXISTS textbooks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),
-    title TEXT NOT NULL,
-    description TEXT NOT NULL,
-    priority TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'new',
-    created_date TEXT NOT NULL DEFAULT (date('now', 'localtime')),
-    closed_date TEXT
+    title TEXT NOT NULL COLLATE NOCASE,
+    author TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    UNIQUE (title, year)
+);
+
+CREATE TABLE IF NOT EXISTS ratings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    textbook_id INTEGER NOT NULL REFERENCES textbooks(id),
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    rating INTEGER NOT NULL,
+    UNIQUE (textbook_id, user_id)
 );
