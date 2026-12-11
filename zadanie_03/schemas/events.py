@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from schemas.base import FutureDate, Input
 
-class Create(input):
+class Create(Input):
     name: str = Field(min_length=5, max_length=100)
     venue: str = Field(min_length=3, max_length=60)
     date: FutureDate
