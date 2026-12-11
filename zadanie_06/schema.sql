@@ -5,13 +5,12 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
-CREATE TABLE IF NOT EXISTS tickets (
+CREATE TABLE IF NOT EXISTS rentals (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id),
-    title TEXT NOT NULL,
-    description TEXT NOT NULL,
-    priority TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'new',
-    created_date TEXT NOT NULL DEFAULT (date('now', 'localtime')),
-    closed_date TEXT
+    item TEXT NOT NULL COLLATE NOCASE,
+    date TEXT NOT NULL,
+    days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 60),
+    fee_gr INTEGER NOT NULL CHECK (fee_gr > 0),
+    UNIQUE (item, date)
 );
