@@ -389,6 +389,15 @@ tbody tr.row-danger {
     background: #f8dcd4;
 }
 
+tbody tr.row-full {
+    background: #e8dfd1;
+}
+
+tbody tr.row-full .badge {
+    background: #66503a;
+    color: #fffdf7;
+}
+
 td:first-child {
     font-family: Consolas, monospace;
     font-weight: 700;
