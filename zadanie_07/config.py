@@ -7,57 +7,54 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Ścieżka wdrożenia pracownika"
+STAGES = ("formalnosci", "sprzet", "szkolenia", "dostepy", "praca")
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "name",
+            "label": "Nazwa kroku",
             "type": "text",
             "minlength": 5,
             "maxlength": 100,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "name": "stage",
+            "label": "Obszar",
+            "type": "select",
+            "options": list(STAGES),
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
-            "type": "select",
-            "options": ["low", "medium", "high"],
+            "name": "depends_on",
+            "label": "Numer poprzedniego kroku",
+            "type": "number",
+            "min": 1,
+            "integer": True,
+            "required": False,
         },
     ],
     "columns": [
         ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["name", "Zadanie"],
+        ["stage", "Obszar"],
+        ["depends_on", "Wymaga #"],
+        ["state", "Stan"],
+        ["done_date", "Wykonano"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "stage",
+            "label": "Obszar",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(STAGES),
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 7,
+    "domain": "steps",
+    "summary": "progress",
+    "mode": "steps",
 }
