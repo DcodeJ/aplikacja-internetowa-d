@@ -7,57 +7,52 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Wynajem sprzętu scenicznego"
+RATE_TIERS = ((3, 15000), (7, 12000), (None, 9000))
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "item",
+            "label": "Nazwa sprzętu",
             "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "minlength": 3,
+            "maxlength": 60,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+            "min": "today",
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
-            "type": "select",
-            "options": ["low", "medium", "high"],
+            "name": "days",
+            "label": "Dni wynajmu",
+            "type": "number",
+            "min": 1,
+            "max": 60,
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["item", "Sprzęt"],
+        ["date", "Data"],
+        ["days", "Dni"],
+        ["breakdown_text", "Rozbicie na progi"],
+        ["fee", "Opłata (zł)"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
-            "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "name": "q",
+            "label": "Szukaj sprzętu",
+            "type": "text",
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 6,
+    "domain": "rentals",
+    "summary": "tiers",
+    "mode": "delete",
 }
