@@ -10,16 +10,17 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let steps = [];
 
 const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
+    formalnosci: "Formalności",
+    sprzet: "Sprzęt",
+    szkolenia: "Szkolenia",
+    dostepy: "Dostępy",
+    praca: "Praca",
+    wykonane: "Wykonane",
+    gotowe: "Gotowe",
+    zablokowane: "Zablokowane",
 };
 
 function label(value) {
@@ -190,6 +191,14 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = String(field.min);
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -215,7 +224,7 @@ function makeField(field, prefix) {
 
 function openEditor() {
     const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+    byId("editor-title").textContent = "Dodaj krok";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
@@ -237,9 +246,15 @@ byId("editor-form").addEventListener("submit", async (event) => {
     
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        if (data.depends_on) {
+            data.depends_on = Number(data.depends_on);
+        } else {
+            delete data.depends_on;
+        }
+        
+        await api("steps", "POST", data);
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
+        byId("notice").textContent = "Krok został dodany.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,39 +263,38 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(steps.length);
+    byId("empty").hidden = steps.length > 0;
 
-    for (const ticket of tickets) {
+    for (const step of steps) {
         const row = element("tr");
+        if (step.blocked) row.classList.add("row-warning");
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = step[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
+            if (key === "stage" || key === "state") {
                 cell.append(element("span", label(value), "badge"));
             } else {
                 cell.textContent = String(value);
             }
-
             row.append(cell);
         }
 
         const actions = element("td");
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
+        if (step.state === "gotowe" || step.state === "wykonane") {
+            const isDone = step.state === "wykonane";
+            const button = element(
+                "button",
+                isDone ? "Cofnij" : "Wykonane",
+                "quiet"
+            );
             button.type = "button";
 
             button.addEventListener("click", async () => {
@@ -288,13 +302,18 @@ function renderRows() {
                 byId("list-error").textContent = "";
 
                 try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
+                    await api(
+                        `steps/${step.id}/done`,
+                        isDone ? "DELETE" : "POST"
+                    );
+                    byId("notice").textContent = isDone
+                        ? "Cofnięto wykonanie kroku."
+                        : "Krok oznaczono jako wykonany."
                     await refresh();
                 } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
+                    const messages = Array.isArray(error.details)
+                        ? error.details.map((item) => item.msg).join(" ")
+                        : "";
                     byId("list-error").textContent = messages || error.message;
                 } finally {
                     button.disabled = false;
@@ -302,6 +321,8 @@ function renderRows() {
             });
 
             actions.append(button);
+        } else {
+            actions.textContent = "Najpierw poprzedni krok";
         }
 
         row.append(actions);
@@ -333,15 +354,15 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `steps?${query}` : "steps";
 
     try {
         const [list, counts] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("progress"),
         ]);
 
-        tickets = list;
+        steps = list;
         renderRows();
         renderSummary(counts);
     } catch (error) {
