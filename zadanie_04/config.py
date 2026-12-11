@@ -7,57 +7,54 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Kolejka do rampy rozładunkowej"
+PRIORITIES = ("chlodniczy", "zwykly", "gabaryt")
+MAX_ACTIVE = 3
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "shipment",
+            "label": "Opis ładunku",
             "type": "text",
             "minlength": 5,
-            "maxlength": 100,
-        },
-        {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "maxlength": 80,
         },
         {
             "name": "priority",
             "label": "Priorytet",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": list(PRIORITIES),
+        },
+        {
+            "name": "pallets",
+            "label": "Liczba palet",
+            "type": "number",
+            "min": 1,
+            "max": 33,
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
+        ["position", "Pozycja"],
+        ["shipment", "Ładunek"],
         ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["pallets", "Palety"],
+        ["submitted_date", "Zgłoszono"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "priority",
+            "label": "Priorytet",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(PRIORITIES),
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 4,
+    "domain": "queue_entries",
+    "summary": "queue",
+    "mode": "delete",
 }
