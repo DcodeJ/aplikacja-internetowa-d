@@ -10,16 +10,12 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let entries = [];
 
 const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
+    chlodniczy: "Chłodniczy",
+    zwykly: "Zwykły",
+    gabaryt: "Gabarytowy",
 };
 
 function label(value) {
@@ -190,6 +186,18 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = String(field.min);
+    }
+
+    if (field.max !== undefined) {
+        input.max = String(field.max);
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -215,7 +223,7 @@ function makeField(field, prefix) {
 
 function openEditor() {
     const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+    byId("editor-title").textContent = "Zgłoś ładunek";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
@@ -237,9 +245,10 @@ byId("editor-form").addEventListener("submit", async (event) => {
     
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        data.pallets = Number(data.pallets);
+        await api("queue_entries", "POST", data);
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
+        byId("notice").textContent = "Ładunek dodany do kolejki.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,27 +257,21 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(entries.length);
+    byId("empty").hidden = entries.length > 0;
 
-    for (const ticket of tickets) {
+    for (const entry of entries) {
         const row = element("tr");
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = entry[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
+            if (key === "priority") {
                 cell.append(element("span", label(value), "badge"));
             } else {
                 cell.textContent = String(value);
@@ -278,44 +281,54 @@ function renderRows() {
         }
 
         const actions = element("td");
+        const button = element("button", "Wycofaj", "quiet");
+        button.type = "button";
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
-            button.type = "button";
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            byId("list-error").textContent = "";
 
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-                byId("list-error").textContent = "";
+            try {
+                await api(`queue_entries/${entry.id}`, "DELETE");
+                byId("notice").textContent = "Zgłoszenie zostało wycofane.";
+                await refresh();
+            } catch (error) {
+                const messages = Array.isArray(error.details)
+                    ? error.details.map((item) => item.msg).join(" ")
+                    : "";
+                byId("list-error").textContent = messages || error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
 
-                try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
-                    await refresh();
-                } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
-                    byId("list-error").textContent = messages || error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
-
-            actions.append(button);
-        }
-
+        actions.append(button);
         row.append(actions);
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+function renderSummary(summary) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    const totalCard = element("div", undefined, "metric");
+    totalCard.append(
+        element("p", "Wszystkie zgłoszenia"),
+        element("strong", String(summary.total))
+    );
+    cards.push(totalCard);
+
+    const bestCard = element("div", undefined, "metric");
+    bestCard.append(
+        element("p", "Twoja najlepsza pozycja"),
+        element("strong", String(summary.best_position ?? "-"))
+    );
+    cards.push(bestCard);
+
+    for (const [priority, count] of Object.entries(summary.priorities)) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
+            element("p", label(priority)),
             element("strong", String(count))
         );
         cards.push(card);
@@ -333,17 +346,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `queue_entries?${query}` : "queue_entries";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, queueSummary] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("queue"),
         ]);
 
-        tickets = list;
+        entries = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(queueSummary);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
