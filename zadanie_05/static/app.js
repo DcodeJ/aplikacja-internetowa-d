@@ -10,16 +10,11 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let operations = [];
 
 const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
+    doladowanie: "Doładowanie",
+    tankowanie: "Tankowanie",
 };
 
 function label(value) {
@@ -190,6 +185,22 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = String(meta[field.min] ?? field.min);
+    }
+
+    if (field.max !== undefined) {
+        input.max = String(meta[field.max] ?? field.max);
+    }
+
+    if (field.step !== undefined) {
+        input.step = String(field.step);
+    }
+
+    if (field.type === "date") {
+        input.value = meta.today;
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -215,7 +226,7 @@ function makeField(field, prefix) {
 
 function openEditor() {
     const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+    byId("editor-title").textContent = "Dodaj operację";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
@@ -237,9 +248,9 @@ byId("editor-form").addEventListener("submit", async (event) => {
     
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        await api("operations", "POST", data);
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
+        byId("notice").textContent = "Operacja została zapisana.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,27 +259,21 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(operations.length);
+    byId("empty").hidden = operations.length > 0;
 
-    for (const ticket of tickets) {
+    for (const operation of operations) {
         const row = element("tr");
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = operation[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
+            if (key === "kind") {
                 cell.append(element("span", label(value), "badge"));
             } else {
                 cell.textContent = String(value);
@@ -279,8 +284,8 @@ function renderRows() {
 
         const actions = element("td");
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
+        if (operation.is_last) {
+            const button = element("button", "Usuń", "quiet");
             button.type = "button";
 
             button.addEventListener("click", async () => {
@@ -288,13 +293,13 @@ function renderRows() {
                 byId("list-error").textContent = "";
 
                 try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
+                    await api(`operations/${operation.id}`, "DELETE");
+                    byId("notice").textContent = "Ostatnia operacja została usunięta.";
                     await refresh();
                 } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
+                    const messages = Array.isArray(error.details)
+                        ? error.details.map((item) => item.msg).join(" ")
+                        : "";
                     byId("list-error").textContent = messages || error.message;
                 } finally {
                     button.disabled = false;
@@ -302,25 +307,31 @@ function renderRows() {
             });
 
             actions.append(button);
+        } else {
+            actions.textContent = "-";
         }
-
+        
         row.append(actions);
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+function renderSummary(summary) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    for (const [title, amount] of [
+        ["Saldo", summary.balance],
+        ["Doładowania", summary.doladowanie],
+        ["Tankowania", summary.tankowanie],
+    ]) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
-            element("strong", String(count))
+            element("p", title),
+            element("strong", `${amount} zł`)
         );
         cards.push(card);
     }
-
+    
     byId("summary").replaceChildren(...cards);
 }
 
@@ -333,17 +344,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `operations?${query}` : "operations";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, balanceSummary] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("balance"),
         ]);
 
-        tickets = list;
+        operations = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(balanceSummary);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
