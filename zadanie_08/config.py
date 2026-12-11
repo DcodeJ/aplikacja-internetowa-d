@@ -7,57 +7,57 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Przeglądy w budynku"
+WARN_DAYS = 45
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "location",
+            "label": "Miejsce",
             "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "minlength": 3,
+            "maxlength": 80,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
-        },
-        {
-            "name": "priority",
-            "label": "Priorytet",
+            "name": "kind",
+            "label": "Rodzaj",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": ["gazowy", "kominiarski", "elektryczny"],
+        },
+        {
+            "name": "issued_date",
+            "label": "Wystawiono",
+            "type": "date",
+            "max": "today",
+        },
+        {
+            "name": "valid_until",
+            "label": "Ważne do",
+            "type": "date",
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["location", "Miejsce"],
+        ["kind", "Rodzaj"],
+        ["issued_date", "Wystawiono"],
+        ["valid_until", "Ważne do"],
+        ["days_left", "Dni"],
+        ["status", "Stan"],
     ],
     "filters": [
         {
             "name": "status",
-            "label": "Status",
+            "label": "Stan",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": ["wazny", "wygasa", "wygasly"],
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 8,
+    "domain": "inspections",
+    "summary": "expiry",
+    "mode": "inspections",
 }
