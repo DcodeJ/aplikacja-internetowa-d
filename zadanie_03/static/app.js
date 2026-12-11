@@ -10,21 +10,7 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
-
-const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
-};
-
-function label(value) {
-    return names[value] ?? value;
-}
+let events = [];
 
 async function api(path, method = "GET", data) {
     const headers = {};
@@ -190,6 +176,22 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = String(meta[field.min] ?? field.min);
+    }
+
+    if (field.max !== undefined) {
+        input.max = String(meta[field.max] ?? field.max);
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
+    }
+
+    if (field.type === "date") {
+        input.value = meta.today;
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -198,7 +200,7 @@ function makeField(field, prefix) {
         }
 
         for (const value of field.options) {
-            const option = element("option", label(value));
+            const option = element("option", String(value));
             option.value = value;
             input.append(option);
         }
@@ -215,7 +217,7 @@ function makeField(field, prefix) {
 
 function openEditor() {
     const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+    byId("editor-title").textContent = "Ogłoś zawody";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
@@ -237,9 +239,10 @@ byId("editor-form").addEventListener("submit", async (event) => {
     
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        data.capacity = Number(data.capacity);
+        await api("events", "POST", data);
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
+        byId("notice").textContent = "Zawody zostały ogłoszone.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,75 +251,101 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    const visibleEvents = byId("local-toggle").checked
+        ? events.filter((item) => item.free > 0)
+        : events;
 
-    for (const ticket of tickets) {
+    byId("row-count").textContent = String(visibleEvents.length);
+    byId("empty").hidden = visibleEvents.length > 0;
+    byId("empty").textContent = byId("local-toggle").checked
+        ? "Brak zawodów z wolnymi miejscami."
+        : "Brak zawodów. Ogłoś pierwsze zawody, aby rozpocząć.";
+
+    for (const competition of visibleEvents) {
         const row = element("tr");
+        if (competition.free === 0) {
+            row.classList.add("row-full");
+        }
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = competition[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
-                cell.append(element("span", label(value), "badge"));
-            } else {
-                cell.textContent = String(value);
-            }
+            cell.textContent =
+                value === null || value === undefined ? "-" : String(value);
+
+            if (key === "free" && competition.free === 0) {
+                cell.append(" ", element("span", "Komplet", "badge"));
+            }  
 
             row.append(cell);
         }
 
         const actions = element("td");
+        const actionError = element("p", "", "error");
+        actionError.setAttribute("role", "alert");
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
+        if (competition.mine || competition.free > 0) {
+            const withdrawing = competition.mine;
+            const button = element(
+                "button",
+                withdrawing ? "Wycofaj" : "Zgłoś się",
+                "quiet"
+            );
             button.type = "button";
 
             button.addEventListener("click", async () => {
                 button.disabled = true;
-                byId("list-error").textContent = "";
+                actionError.textContent = "";
 
                 try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
+                    const path = `events/${competition.id}/signup`;
+                    await api(path, withdrawing ? "DELETE" : "POST");
+                    byId("notice").textContent = withdrawing
+                        ? "Wycofano zapis."
+                        : "Zapisano na zawody.";
                     await refresh();
                 } catch (error) {
                     const messages = error.details
                         ?.map((item) => item.msg)
                         .join(" ");
-                    byId("list-error").textContent = messages || error.message;
+                    actionError.textContent = messages || error.message;
                 } finally {
                     button.disabled = false;
                 }
             });
 
             actions.append(button);
+        } else {
+            actions.append(element("span", "Brak miejsc", "badge"));
         }
 
+        actions.append(actionError);
         row.append(actions);
+
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+function renderSummary(summary) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    const fullCard = element("div", undefined, "metric");
+    fullCard.append (
+        element("p", "Z kompletem"),
+        element("strong", String(summary.full_count))
+    );
+    cards.push(fullCard);
+
+    for (const item of summary.items) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
-            element("strong", String(count))
+            element("p", item.name),
+            element("strong", `${item.percent}%`)
         );
         cards.push(card);
     }
@@ -333,17 +362,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `events?${query}` : "events";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, occupancy] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("occupancy"),
         ]);
 
-        tickets = list;
+        events = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(occupancy);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
@@ -359,6 +388,8 @@ byId("filters").addEventListener("submit", (event) => {
     refresh();
 });
 
+byId("local-toggle").addEventListener("change", renderRows);
+
 async function start() {
     try {
         meta = await api("meta");
@@ -370,6 +401,8 @@ async function start() {
 
         byId("mark").textContent = `D.${String(meta.number).padStart(2, "0")}`;
         byId("task-number").textContent = `ZADANIE ${meta.number} · WERSJA D`;
+        byId("toggle-wrap").hidden = false;
+        byId("toggle-label").textContent = meta.toggle;
 
         for (const [, heading] of meta.columns) {
             const cell = element("th", heading);
@@ -377,7 +410,7 @@ async function start() {
             byId("head").append(cell);
         }
 
-        const actionHeading = element("th", "Akcja");
+        const actionHeading = element("th", "Twój zapis");
         actionHeading.scope = "col";
         byId("head").append(actionHeading);
 
