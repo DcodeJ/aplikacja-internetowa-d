@@ -1,12 +1,12 @@
 from copy import deepcopy
 from datetime import date
 from fastapi import APIRouter
-from api.v1 import auth, tickets
+from api.v1 import auth, rentals
 from config import CURRENT_YEAR, UI
 
 router = APIRouter(prefix="/api")
 router.include_router(auth.router)
-router.include_router(tickets.router)
+router.include_router(rentals.router)
 
 @router.get("/meta", tags=["Konfiguracja"])
 def meta():
