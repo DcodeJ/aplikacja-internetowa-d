@@ -7,57 +7,59 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
-
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Zapisy na zawody"
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "name",
+            "label": "Nazwa zawodów",
             "type": "text",
             "minlength": 5,
             "maxlength": 100,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "name": "venue",
+            "label": "Obiekt",
+            "type": "text",
+            "minlength": 3,
+            "maxlength": 60,
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
-            "type": "select",
-            "options": ["low", "medium", "high"],
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+            "min": "today",
+        },
+        {
+            "name": "capacity",
+            "label": "Limit miejsc",
+            "type": "number",
+            "min": 1,
+            "max": 300,
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["name", "Zawody"],
+        ["venue", "Obiekt"],
+        ["date", "Data"],
+        ["capacity", "Miejsca"],
+        ["taken", "Zajęte"],
+        ["free", "Wolne"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
-            "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "name": "q",
+            "label": "Szukaj nazwy",
+            "type": "text",            
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "toggle": "Tylko z wolnymi miejscami",
+    "title": "Zapisy na zawody",
+    "number": 3,
+    "domain": "events",
+    "summary": "occupancy",
+    "mode": "events",
 }
