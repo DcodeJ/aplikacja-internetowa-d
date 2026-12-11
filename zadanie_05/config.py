@@ -7,57 +7,60 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Karta paliwowa kierowcy"
+OPERATION_KINDS = ("doladowanie", "tankowanie")
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
-            "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+            "max": "today",            
         },
         {
             "name": "description",
             "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "type": "text",
+            "minlength": 5,
+            "maxlength": 120,
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
+            "name": "kind",
+            "label": "Rodzaj",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": list(OPERATION_KINDS),
+        },
+        {
+            "name": "amount",
+            "label": "Kwota (zł)",
+            "type": "number",
+            "min": "0.01",
+            "max": "99999999.99",
+            "step": "0.01",
+            "money": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
+        ["date", "Data"],
         ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["kind", "Rodzaj"],
+        ["amount", "Kwota (zł)"],
+        ["balance_after", "Saldo po (zł)"],        
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "kind",
+            "label": "Rodzaj",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(OPERATION_KINDS),
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 5,
+    "domain": "operations",
+    "summary": "balance",
+    "mode": "operations",
 }
