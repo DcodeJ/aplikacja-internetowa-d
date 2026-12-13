@@ -10,16 +10,16 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let inspections = [];
+let renewing = null;
 
 const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
+    gazowy: "Gazowy",
+    kominiarski: "Kominiarski",
+    elektryczny: "Elektryczny",
+    wazny: "Ważny",
+    wygasa: "Wygasa wkrótce",
+    wygasly: "Wygasły",
 };
 
 function label(value) {
@@ -190,6 +190,14 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = meta[field.min] ?? field.min;
+    }
+
+    if (field.max !== undefined) {
+        input.max = meta[field.max] ?? field.max;
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -213,15 +221,40 @@ function makeField(field, prefix) {
     return wrapper;
 }
 
-function openEditor() {
-    const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+function nextDay(value) {
+    const day = new Date(`${value}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + 1);
+    return day.toISOString().slice(0, 10);
+}
+
+function openEditor(inspection = null) {
+    renewing = inspection;
+    let fields;
+
+    if (inspection) {
+        const later = inspection.valid_until > meta.today
+            ? inspection.valid_until
+            : meta.today;
+
+        fields = [makeField({
+            name: "valid_until",
+            label: "Nowa data ważności",
+            type: "date",
+            min: nextDay(later),
+        }, "edit")];
+    } else {
+        fields = meta.fields.map((field) => makeField(field, "edit"));
+    }
+
+    byId("editor-title").textContent = inspection
+        ? "Odnów przegląd"
+        : "Dodaj przegląd";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
 }
 
-byId("add").addEventListener("click", openEditor);
+byId("add").addEventListener("click", () => openEditor());
 
 for (const id of ["close-editor", "cancel-editor"]) {
     byId(id).addEventListener("click", () => byId("editor").close());
@@ -234,12 +267,18 @@ byId("editor-form").addEventListener("submit", async (event) => {
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
-    
+
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+        if (renewing) {
+            await api(`inspections/${renewing.id}/renewal`, "POST", data);
+            byId("notice").textContent = "Termin przeglądu został odnowiony.";
+        } else {
+            await api("inspections", "POST", data);
+            byId("notice").textContent = "Przegląd został dodany.";
+        }
+
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,27 +287,27 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(inspections.length);
+    byId("empty").hidden = inspections.length > 0;
 
-    for (const ticket of tickets) {
+    for (const inspection of inspections) {
         const row = element("tr");
+
+        if (inspection.status === "wygasly") {
+            row.classList.add("row-danger");
+        } else if (inspection.status === "wygasa") {
+            row.classList.add("row-warning");
+        }
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = inspection[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
+            if (key === "kind" || key === "status") {
                 cell.append(element("span", label(value), "badge"));
             } else {
                 cell.textContent = String(value);
@@ -278,41 +317,20 @@ function renderRows() {
         }
 
         const actions = element("td");
+        const button = element("button", "Odnów", "quiet");
+        button.type = "button";
+        button.addEventListener("click", () => openEditor(inspection));
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
-            button.type = "button";
-
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-                byId("list-error").textContent = "";
-
-                try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
-                    await refresh();
-                } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
-                    byId("list-error").textContent = messages || error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
-
-            actions.append(button);
-        }
-
+        actions.append(button);
         row.append(actions);
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+function renderSummary(summary) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    for (const [status, count] of Object.entries(summary.counts)) {
         const card = element("div", undefined, "metric");
         card.append(
             element("p", label(status)),
@@ -320,6 +338,13 @@ function renderSummary(counts) {
         );
         cards.push(card);
     }
+
+    const nearestCard = element("div", undefined, "metric");
+    nearestCard.append(
+        element("p", "Najbliższy termin"),
+        element("strong", summary.nearest ?? "Brak")
+    );
+    cards.push(nearestCard);
 
     byId("summary").replaceChildren(...cards);
 }
@@ -333,17 +358,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `inspections?${query}` : "inspections";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, summary] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("expiry"),
         ]);
 
-        tickets = list;
+        inspections = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(summary);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
