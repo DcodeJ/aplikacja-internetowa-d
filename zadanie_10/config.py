@@ -7,57 +7,53 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Wypożyczalnia aparatury pomiarowej"
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "name",
+            "label": "Nazwa urządzenia",
             "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "minlength": 1,
+            "maxlength": 150,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "name": "reg_no",
+            "label": "Numer ewidencyjny",
+            "type": "text",
+            "pattern": "[A-Z]{3}-[0-9]{4}",
+            "placeholder": "APR-0341",
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
-            "type": "select",
-            "options": ["low", "medium", "high"],
+            "name": "calib_year",
+            "label": "Rok kalibracji",
+            "type": "number",
+            "min": 2000,
+            "max": "year",
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["name", "Nazwa"],
+        ["reg_no", "Nr ewid."],
+        ["calib_year", "Kalibracja"],
+        ["due_date", "Termin zwrotu"],
+        ["days_overdue", "Dni po terminie"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
-            "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "name": "q",
+            "label": "Szukaj nazwy",
+            "type": "text",
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "toggle": "Tylko przetrzymane",
+    "title": TITLE,
+    "number": 10,
+    "domain": "apparatus",
+    "summary": "overdue",
+    "mode": "apparatus",
 }
