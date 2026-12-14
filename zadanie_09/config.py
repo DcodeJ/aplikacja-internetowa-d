@@ -7,57 +7,54 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Wymiana nadwyżek między lokalami"
+
+CATEGORIES = ("nabial", "warzywa", "pieczywo", "napoje", "inne")
+SIDES = ("oddam", "potrzebuje")
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
+            "name": "product",
+            "label": "Produkt",
             "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "minlength": 3,
+            "maxlength": 80,
         },
         {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
-        },
-        {
-            "name": "priority",
-            "label": "Priorytet",
+            "name": "category",
+            "label": "Kategoria",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": list(CATEGORIES),
+        },
+        {
+            "name": "side",
+            "label": "Strona",
+            "type": "select",
+            "options": list(SIDES),
         },
     ],
     "columns": [
         ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["product", "Produkt"],
+        ["category", "Kategoria"],
+        ["side", "Strona"],
+        ["matched_with", "Para #"],
+        ["matched_item", "Produkt partnera"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "category",
+            "label": "Kategoria",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(CATEGORIES),
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 9,
+    "domain": "offers",
+    "summary": "matches",
+    "mode": "offers",
 }
