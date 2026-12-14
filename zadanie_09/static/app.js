@@ -10,16 +10,17 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
+let offers = [];
+let matchingOffer = null;
 
 const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
+    nabial: "Nabiał",
+    warzywa: "Warzywa",
+    pieczywo: "Pieczywo",
+    napoje: "Napoje",
+    inne: "Inne",
+    oddam: "Oddam",
+    potrzebuje: "Potrzebuję",
 };
 
 function label(value) {
@@ -170,7 +171,7 @@ function makeField(field, prefix) {
 
     let input;
     if (field.type === "textarea") {
-        input = element("textarea");        
+        input = element("textarea");
     } else if (field.type === "select") {
         input = element("select");
     } else {
@@ -188,6 +189,14 @@ function makeField(field, prefix) {
 
     if (field.maxlength !== undefined) {
         input.setAttribute("maxlength", field.maxlength);
+    }
+
+    if (field.min !== undefined) {
+        input.min = String(field.min);
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
     }
 
     if (field.type === "select") {
@@ -213,15 +222,28 @@ function makeField(field, prefix) {
     return wrapper;
 }
 
-function openEditor() {
-    const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+function openEditor(offer = null) {
+    matchingOffer = offer;
+
+    const fields = offer
+        ? [makeField({
+            name: "with_id",
+            label: "Numer drugiej oferty",
+            type: "number",
+            min: 1,
+            integer: true,
+        }, "edit")]
+        : meta.fields.map((field) => makeField(field, "edit"));
+
+    byId("editor-title").textContent = offer
+        ? `Sparuj ofertę #${offer.id}`
+        : "Dodaj ofertę";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
 }
 
-byId("add").addEventListener("click", openEditor);
+byId("add").addEventListener("click", () => openEditor());
 
 for (const id of ["close-editor", "cancel-editor"]) {
     byId(id).addEventListener("click", () => byId("editor").close());
@@ -234,12 +256,20 @@ byId("editor-form").addEventListener("submit", async (event) => {
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
-    
+
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+
+        if (matchingOffer) {
+            data.with_id = Number(data.with_id);
+            await api(`offers/${matchingOffer.id}/match`, "POST", data);
+            byId("notice").textContent = "Oferty zostały sparowane.";
+        } else {
+            await api("offers", "POST", data);
+            byId("notice").textContent = "Oferta została dodana.";
+        }
+
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,27 +278,21 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    byId("row-count").textContent = String(offers.length);
+    byId("empty").hidden = offers.length > 0;
 
-    for (const ticket of tickets) {
+    for (const offer of offers) {
         const row = element("tr");
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
+            const value = offer[key] ?? "-";
 
-            if (key === "status" || key === "priority") {
+            if (key === "category" || key === "side") {
                 cell.append(element("span", label(value), "badge"));
             } else {
                 cell.textContent = String(value);
@@ -279,46 +303,70 @@ function renderRows() {
 
         const actions = element("td");
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
+        if (offer.mine) {
+            const paired = offer.matched_with !== null;
+            const button = element(
+                "button",
+                paired ? "Rozłącz" : "Sparuj",
+                "quiet"
+            );
             button.type = "button";
 
             button.addEventListener("click", async () => {
+                if (!paired) {
+                    openEditor(offer);
+                    return;
+                }
+
                 button.disabled = true;
                 byId("list-error").textContent = "";
 
-                try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
-                    await refresh();
-                } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
-                    byId("list-error").textContent = messages || error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
 
-            actions.append(button);
-        }
+            try {
+                await api(`offers/${offer.id}/match`, "DELETE");
+                byId("notice").textContent = "Para została rozłączona.";
+                await refresh();
+            } catch (error) {
+                const messages = Array.isArray(error.details)
+                    ? error.details.map((item) => item.msg).join(" ")
+                    : "";
+                byId("list-error").textContent = messages || error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
 
-        row.append(actions);
-        tableBody.append(row);
+        actions.append(button);
+    } else {
+        actions.textContent = "Inny lokal";
+    }
+
+    row.append(actions);
+    tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
+
+function renderSummary(summary) {
     const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+    function addCard(title, value) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
-            element("strong", String(count))
+            element("p", title),
+            element("strong", String(value))
         );
         cards.push(card);
+    }
+
+    addCard("Pary", summary.pairs);
+
+    for (const [side, count] of Object.entries(summary.unmatched)) {
+        addCard(`${label(side)} - dostępne`, count);
+    }
+
+    for (const [category, count] of Object.entries(summary.categories)) {
+        addCard(`${label(category)} - wolne`, count);
     }
 
     byId("summary").replaceChildren(...cards);
@@ -333,17 +381,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `offers?${query}` : "offers";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, summary] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("matches"),
         ]);
 
-        tickets = list;
+        offers = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(summary);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
