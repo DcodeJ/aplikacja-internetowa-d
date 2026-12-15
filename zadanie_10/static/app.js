@@ -10,20 +10,11 @@ function element(tag, text, className) {
 let meta = null;
 let csrfToken = "";
 let registerMode = false;
-let tickets = [];
-
-const names = {
-    new: "Nowe",
-    in_progress: "W toku",
-    closed: "Zamknięte",
-    rejected: "Odrzucone",
-    low: "Niski",
-    medium: "Średni",
-    high: "Wysoki",
-};
+let devices = [];
+let checkoutDevice = null;
 
 function label(value) {
-    return names[value] ?? value;
+    return String(value);
 }
 
 async function api(path, method = "GET", data) {
@@ -190,6 +181,26 @@ function makeField(field, prefix) {
         input.setAttribute("maxlength", field.maxlength);
     }
 
+    if (field.min !== undefined) {
+        input.min = String(meta[field.min] ?? field.min);
+    }
+
+    if (field.max !== undefined) {
+        input.max = String(meta[field.max] ?? field.max);
+    }
+
+    if (field.pattern !== undefined) {
+        input.pattern = field.pattern;
+    }
+
+    if (field.placeholder !== undefined) {
+        input.placeholder = field.placeholder;
+    }
+
+    if (field.integer && field.type === "number") {
+        input.step = "1";
+    }
+
     if (field.type === "select") {
         if (field.required === false) {
             const allOption = element("option", "Wszystkie");
@@ -213,15 +224,27 @@ function makeField(field, prefix) {
     return wrapper;
 }
 
-function openEditor() {
-    const fields = meta.fields.map((field) => makeField(field, "edit"));
-    byId("editor-title").textContent = "Dodaj zgłoszenie";
+function openEditor(device = null) {
+    checkoutDevice = device;
+
+    const fields = device
+        ? [makeField({
+            name: "due_date",
+            label: "Termin zwrotu",
+            type: "date",
+            min: "today",
+        }, "edit")]
+        : meta.fields.map((field) => makeField(field, "edit"));
+
+    byId("editor-title").textContent = device
+        ? `Pobierz: ${device.name}`
+        : "Dodaj urządzenie";
     byId("editor-fields").replaceChildren(...fields);
     clearErrors(byId("editor-form"));
     byId("editor").showModal();
 }
 
-byId("add").addEventListener("click", openEditor);
+byId("add").addEventListener("click", () => openEditor());
 
 for (const id of ["close-editor", "cancel-editor"]) {
     byId(id).addEventListener("click", () => byId("editor").close());
@@ -237,9 +260,17 @@ byId("editor-form").addEventListener("submit", async (event) => {
     
     try {
         const data = Object.fromEntries(new FormData(form));
-        await api("tickets", "POST", data);
+
+        if (checkoutDevice) {
+            await api(`apparatus/${checkoutDevice.id}/checkout`, "POST", data);
+            byId("notice").textContent = "Urządzenie zostało pobrane.";
+        } else {
+            data.calib_year = Number(data.calib_year);
+            await api("apparatus", "POST", data);
+            byId("notice").textContent = "Urządzenie zostało dodane.";
+        }
+
         byId("editor").close();
-        byId("notice").textContent = "Zgłoszenie zostało dodane.";
         await refresh();
     } catch (error) {
         showErrors(form, error);
@@ -248,75 +279,81 @@ byId("editor-form").addEventListener("submit", async (event) => {
     }
 });
 
-const actionNames = {
-    in_progress: "Podejmij",
-    closed: "Zamknij",
-    rejected: "Odrzuć",
-};
-
 function renderRows() {
     const tableBody = byId("rows");
     tableBody.replaceChildren();
 
-    byId("row-count").textContent = String(tickets.length);
-    byId("empty").hidden = tickets.length > 0;
+    const visible = byId("local-toggle").checked
+        ? devices.filter((device) => device.days_overdue > 0)
+        : devices;
 
-    for (const ticket of tickets) {
+    byId("row-count").textContent = String(visible.length);
+    byId("empty").hidden = visible.length > 0;
+
+    for (const device of visible) {
         const row = element("tr");
+
+        if (device.days_overdue > 0) {
+            row.classList.add("row-danger");
+        }
 
         for (const [key] of meta.columns) {
             const cell = element("td");
-            const value = ticket[key] ?? "-";
-
-            if (key === "status" || key === "priority") {
-                cell.append(element("span", label(value), "badge"));
-            } else {
-                cell.textContent = String(value);
-            }
-
+            cell.textContent = String(device[key] ?? "-");
             row.append(cell);
         }
 
         const actions = element("td");
+        const checkedOut = device.due_date !== null;
+        const button = element(
+            "button",
+            checkedOut ? "Oddaj" : "Pobierz",
+            "quiet"
+        );
+        button.type = "button";
 
-        for (const target of ticket.allowed_transitions) {
-            const button = element("button", actionNames[target], "quiet");
-            button.type = "button";
+        button.addEventListener("click", async () => {
+            if (!checkedOut) {
+                openEditor(device);
+                return;
+            }
 
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-                byId("list-error").textContent = "";
+            button.disabled = true;
+            byId("list-error").textContent = "";
 
-                try {
-                    await api(`tickets/${ticket.id}`, "PATCH", { status: target });
-                    byId("notice").textContent = "Status zgłoszenia został zmieniony.";
-                    await refresh();
-                } catch (error) {
-                    const messages = error.details
-                        ?.map((item) => item.msg)
-                        .join(" ");
-                    byId("list-error").textContent = messages || error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
+            try {
+                await api(`apparatus/${device.id}/checkout`, "DELETE");
+                byId("notice").textContent = "Urządzenie zostało oddane.";
+                await refresh();
+            } catch (error) {
+                const messages = Array.isArray(error.details)
+                    ? error.details.map((item) => item.msg).join(" ")
+                    : "";
+                byId("list-error").textContent = messages || error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
 
-            actions.append(button);
-        }
-
+        actions.append(button);
         row.append(actions);
         tableBody.append(row);
     }
 }
 
-function renderSummary(counts) {
-    const cards = [];
 
-    for (const [status, count] of Object.entries(counts)) {
+function renderSummary(summary) {
+    const cards = [];
+    const values = [
+        ["Po terminie", summary.count],
+        ["Dni opóźnienia łącznie", summary.total_days_overdue],
+    ];
+
+    for (const [title, value] of values) {
         const card = element("div", undefined, "metric");
         card.append(
-            element("p", label(status)),
-            element("strong", String(count))
+            element("p", title),
+            element("strong", String(value))
         );
         cards.push(card);
     }
@@ -333,17 +370,17 @@ async function refresh() {
     }
 
     const query = params.toString();
-    const listPath = query ? `tickets?${query}` : "tickets";
+    const listPath = query ? `apparatus?${query}` : "apparatus";
 
     try {
-        const [list, counts] = await Promise.all([
+        const [list, summary] = await Promise.all([
             api(listPath),
-            api("stats"),
+            api("overdue"),
         ]);
 
-        tickets = list;
+        devices = list;
         renderRows();
-        renderSummary(counts);
+        renderSummary(summary);
     } catch (error) {
         const messages = error.details
             ?.map((item) => item.msg)
@@ -358,6 +395,8 @@ byId("filters").addEventListener("submit", (event) => {
     event.preventDefault();
     refresh();
 });
+
+byId("local-toggle").addEventListener("change", renderRows);
 
 async function start() {
     try {
@@ -389,6 +428,11 @@ async function start() {
             const button = element("button", "Filtruj", "quiet");
             button.type = "submit";
             byId("filters").append(button);
+        }
+
+        if (meta.toggle) {
+            byId("toggle-wrap").hidden = false;
+            byId("toggle-label").textContent = meta.toggle;
         }
 
         try {
