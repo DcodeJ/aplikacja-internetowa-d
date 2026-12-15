@@ -7,57 +7,77 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Rezerwacja boisk miejskich"
+
+PITCHES = (
+    "Orlik Północ",
+    "Orlik Południe",
+    "Hala Miejska",
+)
+
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
-            "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
-        },
-        {
-            "name": "description",
-            "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
-        },
-        {
-            "name": "priority",
-            "label": "Priorytet",
+            "name": "pitch",
+            "label": "Boisko",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": list(PITCHES),
+        },
+        {
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+        },
+        {
+            "name": "start_time",
+            "label": "Początek",
+            "type": "time",
+            "min": "08:00",
+            "max": "20:00",
+        },
+        {
+            "name": "duration_min",
+            "label": "Czas (min)",
+            "type": "select",
+            "options": [60, 90, 120, 180],
+            "integer": True,
+        },
+        {
+            "name": "team",
+            "label": "Drużyna",
+            "type": "text",
+            "minlength": 2,
+            "maxlength": 60,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
-        ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["date", "Data"],
+        ["start_time", "Początek"],
+        ["duration_min", "Minuty"],
+        ["end_time", "Koniec"],
+        ["pitch", "Boisko"],
+        ["team", "Drużyna"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "pitch",
+            "label": "Boisko",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(PITCHES),
             "required": False,
-        }
+        },
+        {
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+            "required": False,
+        },
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 11,
+    "domain": "pitch_slots",
+    "summary": "usage",
+    "mode": "delete",
 }
