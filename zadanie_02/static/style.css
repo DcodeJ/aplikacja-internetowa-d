@@ -412,6 +412,7 @@ td select {
     color: var(--pine);
     font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .empty {
