@@ -7,57 +7,75 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DATABASE_PATH = os.environ["DATABASE_PATH"]
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 CURRENT_YEAR = date.today().year
-TITLE = "Rejestr zgłoszeń serwisowych"
 
-TRANSITIONS = {
-    "new": ("in_progress", "rejected"),
-    "in_progress": ("closed", "rejected"),
-    "closed": (),
-    "rejected": (),
-}
+TITLE = "Wydatki na kolekcję"
+
+COLLECTION_CATEGORIES = (
+    "games",
+    "expansions",
+    "sleeves",
+    "shipping",
+    "other",
+)
 
 UI = {
     "fields": [
         {
-            "name": "title",
-            "label": "Tytuł",
-            "type": "text",
-            "minlength": 5,
-            "maxlength": 100,
+            "name": "date",
+            "label": "Data",
+            "type": "date",
+            "max": "today",
         },
         {
             "name": "description",
             "label": "Opis",
-            "type": "textarea",
-            "minlength": 10,
+            "type": "text",
+            "minlength": 5,
+            "maxlength": 120,
         },
         {
-            "name": "priority",
-            "label": "Priorytet",
+            "name": "category",
+            "label": "Kategoria",
             "type": "select",
-            "options": ["low", "medium", "high"],
+            "options": list(COLLECTION_CATEGORIES),
+        },
+        {
+            "name": "amount",
+            "label": "Kwota (zł)",
+            "type": "number",
+            "min": "0.01",
+            "max": "99999999.99",
+            "step": "0.01",
+            "money": True,
+        },
+        {
+            "name": "collectors_count",
+            "label": "Liczba kolekcjonerów",
+            "type": "number",
+            "min": 1,
+            "integer": True,
         },
     ],
     "columns": [
-        ["id", "#"],
-        ["title", "Tytuł"],
+        ["date", "Data"],
         ["description", "Opis"],
-        ["priority", "Priorytet"],
-        ["status", "Status"],
-        ["days_open", "Dni otwarcia"],
+        ["category", "Kategoria"],
+        ["amount", "Kwota (zł)"],
+        ["collectors_count", "Osoby"],
+        ["per_collector", "Na osobę (zł)"],
     ],
     "filters": [
         {
-            "name": "status",
-            "label": "Status",
+            "name": "category",
+            "label": "Kategoria",
             "type": "select",
-            "options": ["new", "in_progress", "closed", "rejected"],
+            "options": list(COLLECTION_CATEGORIES),
             "required": False,
         }
     ],
-    "title": "Rejestr zgłoszeń serwisowych",
-    "number": 1,
-    "domain": "tickets",
-    "summary": "stats",
-    "mode": "tickets",
+    "title": TITLE,
+    "number": 12,
+    "domain": "purchases",
+    "summary": "summary",
+    "mode": "delete",
 }
