@@ -300,7 +300,7 @@ function renderSummary(tiers) {
 
     for (const tier of tiers) {
         const card = element("div", undefined, "metric");
-        const rate = (tier.rate_gr / 100).toFixed(2);
+        const rate = tier.rate;
         
         card.append(
             element("p", `Dni ${tier.tier}`),

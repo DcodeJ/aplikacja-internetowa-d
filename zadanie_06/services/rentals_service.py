@@ -24,6 +24,7 @@ def breakdown(days):
             ),
             "days": count,
             "rate_gr": rate_gr,
+            "rate": zlote(rate_gr),
             "fee_gr": fee_gr,
             "fee": zlote(fee_gr),
         })
