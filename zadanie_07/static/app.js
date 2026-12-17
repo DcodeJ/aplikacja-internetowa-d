@@ -280,9 +280,14 @@ function renderRows() {
 
             if (key === "stage" || key === "state") {
                 cell.append(element("span", label(value), "badge"));
+            } else if (key === "depends_on") {
+                cell.textContent = step.depends_on === null
+                    ? "-"
+                    : `#${step.depends_on}`;
             } else {
                 cell.textContent = String(value);
             }
+
             row.append(cell);
         }
 
