@@ -31,7 +31,10 @@ def create(db, uid, data):
         ).fetchone()[0]
 
         if count >= MAX_ACTIVE:
-            raise Conflict("Możesz mieć maksymalnie 3 aktywne zgłoszenia.")
+            raise Conflict(
+                f"W kolejce masz już {count} aktywne zgłoszenia. "
+                f"Limit wynosi {MAX_ACTIVE}."
+            )
 
         entry_id = db.execute(
             "INSERT into queue_entries "

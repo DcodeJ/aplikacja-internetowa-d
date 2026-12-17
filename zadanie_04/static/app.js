@@ -321,7 +321,7 @@ function renderSummary(summary) {
     const bestCard = element("div", undefined, "metric");
     bestCard.append(
         element("p", "Twoja najlepsza pozycja"),
-        element("strong", String(summary.best_position ?? "-"))
+        element("strong", String(summary.best_position ?? "Brak zgłoszeń"))
     );
     cards.push(bestCard);
 
