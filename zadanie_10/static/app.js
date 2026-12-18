@@ -300,6 +300,10 @@ function renderRows() {
         for (const [key] of meta.columns) {
             const cell = element("td");
             cell.textContent = String(device[key] ?? "-");
+            if (key === "days_overdue" && device.days_overdue > 0) {
+                cell.textContent += " (po terminie)";
+            }
+
             row.append(cell);
         }
 

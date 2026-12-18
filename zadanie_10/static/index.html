@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/style.css">
     <script type="module" src="/app.js"></script>
 </head>
+
 <body>
     <header class="topbar">
         <a class="brand" href="/" aria-label="Strona główna">
@@ -42,7 +43,7 @@
                             autocomplete="email" aria-describedby="email-error">
                         <p id="email-error" class="error" data-error="email"></p>
                     </div>
-                    
+
                     <div class="field">
                         <label for="password">Hasło</label>
                         <input id="password" name="password" type="password" required
@@ -52,14 +53,15 @@
                         <small>Od 8 do 128 znaków.</small>
                         <p id="password-error" class="error" data-error="password"></p>
                     </div>
-                    <p class ="error" data-error="form" role="alert"></p>
+                    <p class="error" data-error="form" role="alert"></p>
                     <button type="submit" id="auth-submit">Zaloguj</button>
                 </form>
                 <button id="auth-switch" class="link">Nie masz konta? Zarejestruj się</button>
             </section>
         </section>
+
         <section id="workspace" hidden>
-            <div class ="page-heading">
+            <div class="page-heading">
                 <div>
                     <p class="eyebrow" id="task-number"></p>
                     <h1 id="page-title"></h1>
@@ -69,33 +71,35 @@
                 </div>
                 <button id="add">+ Dodaj urządzenie</button>
             </div>
-        <section class="summary-block" aria-labelledby="summary-heading">
-            <h2 id="summary-heading">Przetrzymane urządzenia</h2>
-            <div id="summary" class="summary-grid"></div>
-        </section>
-        <section class="card records">
-            <div class="table-toolbar">
-                <h2>Aparatura <span id="row-count" class="count">0</span></h2>
-                <form id="filters" novalidate></form>
-                <div id="toggle-wrap" hidden>
-                    <label for="local-toggle">
-                        <input type="checkbox" id="local-toggle">
-                        <span id="toggle-label"></span>
-                    </label>
-                </div>
-            </div>
 
-            <p id="list-error" class="error" role="alert"></p>
-            <div class="table-scroll">
-                <table>
-                    <caption class="sr-only">Lista aparatury pomiarowej</caption>
-                    <thead><tr id="head"></tr></thead>
-                    <tbody id="rows"></tbody>
-                </table>
-            </div>
-            <p id="empty" class="empty">
-                Brak urządzeń. Dodaj pierwsze urządzenie.
-            </p>
+            <section class="card records">
+                <div class="table-toolbar">
+                    <h2>Aparatura <span id="row-count" class="count">0</span></h2>
+                    <form id="filters" novalidate></form>
+                    <div id="toggle-wrap" hidden>
+                        <label for="local-toggle">
+                            <input type="checkbox" id="local-toggle">
+                            <span id="toggle-label"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <p id="list-error" class="error" role="alert"></p>
+                <div class="table-scroll">
+                    <table>
+                        <caption class="sr-only">Lista aparatury pomiarowej</caption>
+                        <thead><tr id="head"></tr></thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+                <p id="empty" class="empty">
+                    Brak urządzeń. Dodaj pierwsze urządzenie.
+                </p>
+            </section>
+
+            <section class="summary-block" aria-labelledby="summary-heading">
+                <h2 id="summary-heading">Przetrzymane urządzenia</h2>
+                <div id="summary" class="summary-grid"></div>
             </section>
         </section>
 
