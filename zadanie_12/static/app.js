@@ -284,6 +284,10 @@ function renderRows() {
             cell.textContent = key === "category"
                 ? label(value)
                 : String(value);
+            if (key === "amount" || key === "per_collector") {
+                cell.textContent += " zł";
+            }
+            
             row.append(cell);
         }
 
